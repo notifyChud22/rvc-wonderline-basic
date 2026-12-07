@@ -31,6 +31,8 @@ zipfile.ZipFile("rvc.zip").extractall()
 !apt-get update && apt-get install -y ffmpeg
 !pip install -q gradio edge-tts demucs av faiss-cpu loguru praat-parselmouth pyworld torchcrepe omegaconf ffmpeg-python librosa soundfile fairseq-fixed
 !pip install -q --no-deps rvc-python
+!sed -i 's/wavfile.write(output_path, self.tgt_sr, audio)/wavfile.write(output_path, self.tgt_sr, audio[0] if isinstance(audio, tuple) else audio)/g' /usr/local/lib/python3.*/dist-packages/rvc_python/infer.py
+
 !python app.py
 ```
 
