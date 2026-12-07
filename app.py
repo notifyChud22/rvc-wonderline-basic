@@ -7,10 +7,11 @@ import subprocess
 import zipfile
 import urllib.request
 import torch
+import soundfile as sf
 from rvc_python.infer import RVCInference
 
 device = "cuda:0" if torch.cuda.is_available() else "cpu:0"
-print(f"🚀 Запуск rvc-wonderline-basic v1.2 на: {device}")
+print(f"🚀 Запуск rvc-wonderline-basic v1.4 на: {device}")
 
 MODELS_DIR = "models"
 OUTPUT_DIR = "outputs"
@@ -94,9 +95,15 @@ def find_index_for_model(pth_name):
     return ""
 
 def run_rvc(input_audio, model_name, pitch, index_rate, f0_method, protect, filter_radius):
+    if not input_audio:
+        gr.Warning("Сначала нажми '1️⃣ Озвучить диктором'!")
+        return None
     if not model_name:
         gr.Warning("Сначала загрузи и выбери RVC модель во вкладке Импорт!")
         return None
+
+    clean_wav = os.path.join(OUTPUT_DIR, "clean_input.wav")
+    subprocess.run(["ffmpeg", "-y", "-i", input_audio, "-ar", "40000", "-ac", "1", clean_wav], check=True)
 
     model_path = os.path.join(MODELS_DIR, model_name)
     index_path = find_index_for_model(model_name)
@@ -110,12 +117,9 @@ def run_rvc(input_audio, model_name, pitch, index_rate, f0_method, protect, filt
         filter_radius=int(filter_radius)
     )
 
-    clean_wav = os.path.join(OUTPUT_DIR, "clean_input.wav")
-    subprocess.run(["ffmpeg", "-y", "-i", input_audio, "-ar", "40000", "-ac", "1", clean_wav], check=True)
     out_path = os.path.join(OUTPUT_DIR, "rvc_result.wav")
     rvc.infer_file(clean_wav, out_path)
     return out_path
-
 
 async def generate_tts_async(text, voice):
     tts_path = os.path.join(OUTPUT_DIR, "tts_raw.mp3")
@@ -123,12 +127,11 @@ async def generate_tts_async(text, voice):
     await communicate.save(tts_path)
     return tts_path
 
-def process_tts(text, voice, model_name, pitch, index_rate, f0_method, protect, filter_radius):
+def step1_tts_only(text, voice):
     if not text or not text.strip():
         gr.Warning("Введи текст в поле перед озвучкой!")
         return None
-    raw_audio = asyncio.run(generate_tts_async(text, voice))
-    return run_rvc(raw_audio, model_name, pitch, index_rate, f0_method, protect, filter_radius)
+    return asyncio.run(generate_tts_async(text, voice))
 
 def process_media(media_file, model_name, pitch, index_rate, f0_method, protect, filter_radius):
     if media_file is None:
@@ -208,12 +211,16 @@ with gr.Blocks(title="rvc-wonderline-basic", theme=gr.themes.Soft()) as demo:
                 ],
                 value="ru-RU-SvetlanaNeural"
             )
-            tts_btn = gr.Button("Озвучить и заменить голос", variant="primary")
-            tts_out = gr.Audio(label="Результат")
-            tts_btn.click(
-                process_tts,
-                inputs=[tts_text, tts_voice, model_dropdown, pitch_slider, index_slider, f0_dropdown, protect_slider, filter_slider],
-                outputs=tts_out
+            tts_step1_btn = gr.Button("1️⃣ Озвучить диктором")
+            tts_raw_out = gr.Audio(label="Голос диктора (шаг 1)", type="filepath")
+            tts_step2_btn = gr.Button("2️⃣ Преобразовать в голос RVC", variant="primary")
+            tts_final_out = gr.Audio(label="Готовый голос RVC (шаг 2)")
+
+            tts_step1_btn.click(step1_tts_only, inputs=[tts_text, tts_voice], outputs=tts_raw_out)
+            tts_step2_btn.click(
+                run_rvc,
+                inputs=[tts_raw_out, model_dropdown, pitch_slider, index_slider, f0_dropdown, protect_slider, filter_slider],
+                outputs=tts_final_out
             )
 
         with gr.Tab("🎬 Медиа (WAV, MP3, MP4)"):
@@ -236,9 +243,9 @@ with gr.Blocks(title="rvc-wonderline-basic", theme=gr.themes.Soft()) as demo:
 
         with gr.Tab("📥 Импорт моделей"):
             url_in = gr.Textbox(label="Прямая ссылка на .zip или .pth (Hugging Face и др.)", placeholder="Вставь ссылку...")
-            archive_in = gr.File(label="Или загрузи .zip архив / .pth файл", file_types=[".zip", ".pth"])
-            index_in = gr.File(label="Отдельный .index (если грузишь не ZIP)", file_types=[".index"])
-            upload_btn = gr.Button("Загрузить в студию", variant="primary")
-            upload_status = gr.Textbox(label="Статус")
-            upload_btn.click(upload_model, inputs=[archive_in, index_in, url_in], outputs=[upload_status, model_dropdown])   
+    archive_in = gr.File(label="Или загрузи .zip архив / .pth файл", file_types=[".zip", ".pth"])
+    index_in = gr.File(label="Отдельный .index (если грузишь не ZIP)", file_types=[".index"])
+    upload_btn = gr.Button("Загрузить в студию", variant="primary")
+    upload_status = gr.Textbox(label="Статус")
+    upload_btn.click(upload_model, inputs=[archive_in, index_in, url_in], outputs=[upload_status, model_dropdown])
 demo.launch(share=True)
