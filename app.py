@@ -111,7 +111,9 @@ def run_rvc(input_audio, model_name, pitch, index_rate, f0_method, protect, filt
     )
 
     out_path = os.path.join(OUTPUT_DIR, "rvc_result.wav")
-    rvc.infer_file(input_audio, out_path)
+    res = rvc.infer_audio(input_audio)
+    import soundfile as sf
+    sf.write(out_path, res[0], res[1]) if isinstance(res, tuple) else sf.write(out_path, res, 40000)
     return out_path
 
 async def generate_tts_async(text, voice):
