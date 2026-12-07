@@ -1,0 +1,6 @@
+gradio
+edge-tts
+rvc-python
+demucs
+torch
+torchaudio
