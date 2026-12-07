@@ -19,14 +19,13 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 import rvc_python.infer as _rvc_inf
-with open(_rvc_inf.__file__, "r") as f:
-    _code = f.read()
-if "wavfile.write" in _code:
-    with open(_rvc_inf.__file__, "w") as f:
-        f.write(_code.replace("from scipy.io import wavfile", "import soundfile as sf").replace("wavfile.write(output_path, self.tgt_sr,", "sf.write(output_path,"))
-import importlib
-importlib.reload(_rvc_inf)
+class _SafeWav:
+    @staticmethod
+    def write(path, sr, data):
+        sf.write(path, data[0] if isinstance(data, tuple) else data, sr)
+_rvc_inf.wavfile = _SafeWav
 rvc = _rvc_inf.RVCInference(device=device)
+
 
 
 def get_models():
