@@ -24,7 +24,10 @@ with open(_rvc_inf.__file__, "r") as f:
 if "wavfile.write" in _code:
     with open(_rvc_inf.__file__, "w") as f:
         f.write(_code.replace("from scipy.io import wavfile", "import soundfile as sf").replace("wavfile.write(output_path, self.tgt_sr,", "sf.write(output_path,"))
-rvc = RVCInference(device=device)        
+import importlib
+importlib.reload(_rvc_inf)
+rvc = _rvc_inf.RVCInference(device=device)
+
 
 def get_models():
     return sorted([f for f in os.listdir(MODELS_DIR) if f.endswith(".pth")])
