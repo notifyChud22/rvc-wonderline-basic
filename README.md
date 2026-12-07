@@ -19,7 +19,7 @@
 ---
 
 ## ⚡ Как запустить в Google Colab (без ПК и без лимитов):
-1. Открой **Google Colab** (`https://google.com`) и нажми **New notebook** (Новый блокнот).
+1. Открой **Google Colab** и нажми **New notebook** (Новый блокнот).
 2. Вставь этот код в ячейку и нажми **Play ▶**:
 
 ```python
