@@ -1,8 +1,7 @@
 # 💗 rvc-wonderline-basic
 
-![Python](https://shields.io)
-![Gradio](https://shields.io)
-![License](https://shields.io)
+`Python 3.10+` • `Gradio` • `RVC` • `MIT License`
+
 
 **Личная облачная студия для замены голоса на базе нейросети RVC без дурацких лимитов на длину текста и количество генераций!** 🥖✨
 
