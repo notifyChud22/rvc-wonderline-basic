@@ -28,7 +28,7 @@ class _SafeWav:
         sf.write(path, arr, sr)
 _rvc_inf.wavfile = _SafeWav
 
-rvc = _rvc_inf.RVCInference(device=device)
+rvc = _rvc_inf.RVCInference(device=device, is_half=torch.cuda.is_available())
 
 
 
