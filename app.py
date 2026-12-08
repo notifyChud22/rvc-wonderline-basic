@@ -22,8 +22,12 @@ import rvc_python.infer as _rvc_inf
 class _SafeWav:
     @staticmethod
     def write(path, sr, data):
-        sf.write(path, data[0] if isinstance(data, tuple) else data, sr)
+        arr = data[0] if isinstance(data, tuple) else data
+        if arr is None:
+            raise ValueError("Модель RVC не смогла обработать голос")
+        sf.write(path, arr, sr)
 _rvc_inf.wavfile = _SafeWav
+
 rvc = _rvc_inf.RVCInference(device=device)
 
 
